@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tank 3D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game"></div>
+  <div id="hud">
+    <div class="hud-block health-block">
+      <span>ЗДОРОВЬЕ</span>
+      <div class="health-bar"><div id="health-fill"></div></div>
+      <span id="health-text">100 / 100</span>
+    </div>
+    <div class="hud-block"><span>СЧЁТ</span><strong id="score">0</strong></div>
+    <div class="hud-block"><span>ВОЛНА</span><strong id="wave">1</strong></div>
+    <div class="hud-block"><span>ВРАГИ</span><strong id="enemies">0</strong></div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="overlay">
+    <div class="panel">
+      <h1>TANK 3D</h1>
+      <p id="overlay-text">W/S — движение<br />A/D — поворот корпуса<br />Мышь — прицел<br />ЛКМ — огонь</p>
+      <button id="start-button">Начать</button>
+    </div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
