@@ -12,13 +12,9 @@
     <h1>АНГАР</h1>
     <p id="tank-name"></p>
     <p id="tank-stats"></p>
-    <div class="tank-list">
-      <button class="tank-button" data-tank="0">Средний</button>
-      <button class="tank-button" data-tank="1">Тяжёлый</button>
-      <button class="tank-button" data-tank="2">Быстрый</button>
-    </div>
+    <div class="tank-list" id="tank-list"></div>
     <a class="play-button" href="index.html">В бой</a>
-    <p class="hint">Перетаскивай мышью для обзора<br />Колесо мыши — приближение</p>
+    <p class="hint">FPS: <span id="hangar-fps">0</span><br />Перетаскивай мышью для обзора<br />Колесо мыши — приближение</p>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="hangar.js"></script>

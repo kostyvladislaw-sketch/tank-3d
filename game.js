@@ -85,6 +85,8 @@ const ground = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: createGroundTexture() })
 );
 ground.rotation.x = -Math.PI / 2;
+ground.matrixAutoUpdate = false;
+ground.updateMatrix();
 scene.add(ground);
 
 const shadowTexture = createShadowTexture();
@@ -227,6 +229,8 @@ function addObstacles() {
     const mesh = new THREE.Mesh(geometry, material(index % 3 === 0 ? 0x6f6658 : 0x7a7162));
     mesh.position.set(x, index % 2 === 0 ? size * 0.9 : size * 0.8, z);
     mesh.rotation.y = index * 0.7;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
     scene.add(mesh);
     state.obstacles.push({ mesh, radius: size * 1.1, height: size * 1.8 });
   });
@@ -235,6 +239,8 @@ function addObstacles() {
   [[0, 45, 90, 2], [0, -45, 90, 2], [45, 0, 2, 90], [-45, 0, 2, 90]].forEach(([x, z, w, d]) => {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 2, d), wallMaterial);
     wall.position.set(x, 1, z);
+    wall.matrixAutoUpdate = false;
+    wall.updateMatrix();
     scene.add(wall);
   });
 }
@@ -312,6 +318,12 @@ function addTrees() {
   trunks.instanceMatrix.needsUpdate = true;
   foliage.instanceMatrix.needsUpdate = true;
   treeShadows.instanceMatrix.needsUpdate = true;
+  trunks.matrixAutoUpdate = false;
+  foliage.matrixAutoUpdate = false;
+  treeShadows.matrixAutoUpdate = false;
+  trunks.updateMatrix();
+  foliage.updateMatrix();
+  treeShadows.updateMatrix();
   scene.add(trunks);
   scene.add(foliage);
   scene.add(treeShadows);
@@ -783,8 +795,8 @@ function animate() {
     if (fps < 50 && state.qualityRatio > 0.6) {
       state.qualityRatio = Math.max(0.6, state.qualityRatio - 0.1);
       renderer.setPixelRatio(state.qualityRatio);
-    } else if (fps > 58 && state.qualityRatio < 1.25) {
-      state.qualityRatio = Math.min(1.25, state.qualityRatio + 0.05);
+    } else if (fps > 58 && state.qualityRatio < 1.5) {
+      state.qualityRatio = Math.min(1.5, state.qualityRatio + 0.05);
       renderer.setPixelRatio(state.qualityRatio);
     }
     state.fpsFrames = 0;
