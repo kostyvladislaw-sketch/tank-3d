@@ -12,7 +12,7 @@ const fpsText = document.getElementById('fps');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc7e8);
-scene.fog = new THREE.Fog(0x9bc7e8, 45, 120);
+scene.fog = new THREE.Fog(0x9bc7e8, 55, 140);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -29,18 +29,72 @@ const sun = new THREE.DirectionalLight(0xfff2d0, 1.1);
 sun.position.set(30, 50, 20);
 scene.add(sun);
 
+function createGroundTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#6f8f5a';
+  context.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 9000; i += 1) {
+    context.fillStyle = Math.random() > 0.5 ? '#789a63' : '#648552';
+    context.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+
+  context.strokeStyle = '#8a7350';
+  context.lineWidth = 54;
+  context.lineCap = 'round';
+  context.beginPath();
+  context.moveTo(0, 256);
+  context.lineTo(512, 256);
+  context.moveTo(256, 0);
+  context.lineTo(256, 512);
+  context.stroke();
+
+  context.strokeStyle = '#967e58';
+  context.lineWidth = 38;
+  context.beginPath();
+  context.moveTo(0, 256);
+  context.lineTo(512, 256);
+  context.moveTo(256, 0);
+  context.lineTo(256, 512);
+  context.stroke();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.encoding = THREE.sRGBEncoding;
+  texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return texture;
+}
+
+function createShadowTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(64, 64, 4, 64, 64, 64);
+  gradient.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(120, 120),
-  new THREE.MeshLambertMaterial({ color: 0x7d8b62 })
+  new THREE.MeshBasicMaterial({ map: createGroundTexture() })
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-const grid = new THREE.GridHelper(100, 25, 0x5d6b47, 0x5d6b47);
-grid.position.y = 0.02;
-grid.material.transparent = true;
-grid.material.opacity = 0.35;
-scene.add(grid);
+const shadowTexture = createShadowTexture();
+const tankShadowGeometry = new THREE.PlaneGeometry(4.8, 5.8);
+const tankShadowMaterial = new THREE.MeshBasicMaterial({
+  map: shadowTexture,
+  transparent: true,
+  opacity: 0.45,
+  depthWrite: false
+});
 
 const state = {
   mode: 'menu',
@@ -75,6 +129,7 @@ const tempDesired = new THREE.Vector3();
 const tempLook = new THREE.Vector3();
 
 const hullGeometry = new THREE.BoxGeometry(2.4, 0.7, 3.6);
+const frontGeometry = new THREE.BoxGeometry(2.2, 0.45, 0.8);
 const trackGeometry = new THREE.BoxGeometry(0.55, 0.65, 4.1);
 const turretGeometry = new THREE.CylinderGeometry(0.95, 1.15, 0.55, 12);
 const barrelGeometry = new THREE.CylinderGeometry(0.1, 0.14, 2.8, 8);
@@ -88,8 +143,8 @@ function material(color) {
 }
 
 const tankDarkMaterial = material(0x242424);
-const playerHullMaterial = material(0x4f7a3a);
-const enemyHullMaterial = material(0x8f3535);
+const playerHullMaterial = new THREE.MeshPhongMaterial({ color: 0x4f7a3a, shininess: 35, specular: 0x333333 });
+const enemyHullMaterial = new THREE.MeshPhongMaterial({ color: 0x8f3535, shininess: 35, specular: 0x333333 });
 
 function createTank(isPlayer) {
   const group = new THREE.Group();
@@ -99,11 +154,21 @@ function createTank(isPlayer) {
   hull.position.y = 0.7;
   group.add(hull);
 
+  const front = new THREE.Mesh(frontGeometry, hullMaterial);
+  front.position.set(0, 0.95, 1.6);
+  front.rotation.x = -0.25;
+  group.add(front);
+
   [-1, 1].forEach((side) => {
     const track = new THREE.Mesh(trackGeometry, tankDarkMaterial);
     track.position.set(side * 1.45, 0.45, 0);
     group.add(track);
   });
+
+  const shadow = new THREE.Mesh(tankShadowGeometry, tankShadowMaterial);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  group.add(shadow);
 
   const turret = new THREE.Group();
   turret.position.y = 1.05;
@@ -172,6 +237,84 @@ function addObstacles() {
     wall.position.set(x, 1, z);
     scene.add(wall);
   });
+}
+
+let mapSeed = 123456789;
+
+function mapRandom() {
+  mapSeed = (mapSeed * 16807) % 2147483647;
+  return (mapSeed - 1) / 2147483646;
+}
+
+function addTrees() {
+  const treeCount = 64;
+  const trunks = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.25, 0.35, 2.6, 6),
+    material(0x5b4632),
+    treeCount
+  );
+  const foliage = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(1.8, 4.2, 8),
+    new THREE.MeshLambertMaterial({ color: 0x2f6b3a, flatShading: true }),
+    treeCount
+  );
+  const treeShadows = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(4.5, 4.5),
+    tankShadowMaterial,
+    treeCount
+  );
+  const dummy = new THREE.Object3D();
+  let placed = 0;
+  let attempts = 0;
+
+  while (placed < treeCount && attempts < 2000) {
+    attempts += 1;
+    const x = (mapRandom() - 0.5) * 78;
+    const z = (mapRandom() - 0.5) * 78;
+    if (Math.abs(x) < 5 || Math.abs(z) < 5) continue;
+    if (Math.hypot(x, z - 30) < 10) continue;
+
+    const scale = 0.8 + mapRandom() * 0.7;
+    const blocked = state.obstacles.some((obstacle) => {
+      const p = obstacle.mesh.position;
+      return Math.hypot(x - p.x, z - p.z) < scale + obstacle.radius + 2;
+    });
+    if (blocked) continue;
+
+    const rotation = mapRandom() * Math.PI * 2;
+
+    dummy.position.set(x, 1.3 * scale, z);
+    dummy.rotation.set(0, rotation, 0);
+    dummy.scale.set(scale, scale, scale);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(placed, dummy.matrix);
+
+    dummy.position.set(x, 4.7 * scale, z);
+    dummy.updateMatrix();
+    foliage.setMatrixAt(placed, dummy.matrix);
+
+    dummy.position.set(x, 0.04, z);
+    dummy.rotation.set(-Math.PI / 2, 0, 0);
+    dummy.updateMatrix();
+    treeShadows.setMatrixAt(placed, dummy.matrix);
+
+    state.obstacles.push({
+      mesh: { position: new THREE.Vector3(x, 0, z) },
+      radius: 0.55 * scale,
+      height: 5 * scale
+    });
+    placed += 1;
+  }
+
+  trunks.count = placed;
+  foliage.count = placed;
+  treeShadows.count = placed;
+  trunks.instanceMatrix.needsUpdate = true;
+  foliage.instanceMatrix.needsUpdate = true;
+  treeShadows.instanceMatrix.needsUpdate = true;
+  scene.add(trunks);
+  scene.add(foliage);
+  scene.add(treeShadows);
 }
 
 function positionFree(position, radius) {
@@ -623,11 +766,11 @@ function animate() {
   if (state.fpsTime >= 1) {
     const fps = Math.round(state.fpsFrames / state.fpsTime);
     fpsText.textContent = fps;
-    if (fps < 30 && state.qualityRatio > 0.5) {
-      state.qualityRatio = Math.max(0.5, state.qualityRatio - 0.2);
+    if (fps < 50 && state.qualityRatio > 0.6) {
+      state.qualityRatio = Math.max(0.6, state.qualityRatio - 0.1);
       renderer.setPixelRatio(state.qualityRatio);
-    } else if (fps > 55 && state.qualityRatio < 1) {
-      state.qualityRatio = Math.min(1, state.qualityRatio + 0.1);
+    } else if (fps > 58 && state.qualityRatio < 1.25) {
+      state.qualityRatio = Math.min(1.25, state.qualityRatio + 0.05);
       renderer.setPixelRatio(state.qualityRatio);
     }
     state.fpsFrames = 0;
@@ -638,6 +781,7 @@ function animate() {
 }
 
 addObstacles();
+addTrees();
 state.player = createPlayer();
 for (let i = 0; i < 3; i += 1) spawnEnemy();
 updateHUD();
