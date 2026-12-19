@@ -8,17 +8,17 @@ const healthText = document.getElementById('health-text');
 const scoreText = document.getElementById('score');
 const waveText = document.getElementById('wave');
 const enemiesText = document.getElementById('enemies');
+const fpsText = document.getElementById('fps');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc7e8);
 scene.fog = new THREE.Fog(0x9bc7e8, 45, 120);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = false;
 renderer.outputEncoding = THREE.sRGBEncoding;
 container.appendChild(renderer.domElement);
 
@@ -27,25 +27,16 @@ scene.add(hemisphere);
 
 const sun = new THREE.DirectionalLight(0xfff2d0, 1.1);
 sun.position.set(30, 50, 20);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -60;
-sun.shadow.camera.right = 60;
-sun.shadow.camera.top = 60;
-sun.shadow.camera.bottom = -60;
-sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 150;
 scene.add(sun);
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(120, 120),
-  new THREE.MeshStandardMaterial({ color: 0x7d8b62, roughness: 1 })
+  new THREE.MeshLambertMaterial({ color: 0x7d8b62 })
 );
 ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
 scene.add(ground);
 
-const grid = new THREE.GridHelper(100, 50, 0x5d6b47, 0x5d6b47);
+const grid = new THREE.GridHelper(100, 25, 0x5d6b47, 0x5d6b47);
 grid.position.y = 0.02;
 grid.material.transparent = true;
 grid.material.opacity = 0.35;
@@ -63,6 +54,9 @@ const state = {
   kills: 0,
   wave: 1,
   spawnCooldown: 0,
+  fpsFrames: 0,
+  fpsTime: 0,
+  qualityRatio: 1,
   mouse: new THREE.Vector2(0, 0),
   mouseX: window.innerWidth / 2,
   mouseY: window.innerHeight / 2
@@ -74,57 +68,54 @@ const aimPoint = new THREE.Vector3();
 const clock = new THREE.Clock();
 let audioCtx = null;
 
-function material(color, options) {
-  return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0.15 }, options || {}));
+const tempForward = new THREE.Vector3();
+const tempNext = new THREE.Vector3();
+const tempCenter = new THREE.Vector3();
+const tempDesired = new THREE.Vector3();
+const tempLook = new THREE.Vector3();
+
+const hullGeometry = new THREE.BoxGeometry(2.4, 0.7, 3.6);
+const trackGeometry = new THREE.BoxGeometry(0.55, 0.65, 4.1);
+const turretGeometry = new THREE.CylinderGeometry(0.95, 1.15, 0.55, 12);
+const barrelGeometry = new THREE.CylinderGeometry(0.1, 0.14, 2.8, 8);
+const bulletGeometry = new THREE.SphereGeometry(0.16, 6, 6);
+const effectGeometry = new THREE.SphereGeometry(0.4, 6, 6);
+const playerBulletMaterial = new THREE.MeshBasicMaterial({ color: 0xffee88 });
+const enemyBulletMaterial = new THREE.MeshBasicMaterial({ color: 0xff7755 });
+
+function material(color) {
+  return new THREE.MeshLambertMaterial({ color });
 }
 
-function createTank(color, isPlayer) {
-  const group = new THREE.Group();
-  const hullMaterial = material(color);
-  const darkMaterial = material(0x242424);
+const tankDarkMaterial = material(0x242424);
+const playerHullMaterial = material(0x4f7a3a);
+const enemyHullMaterial = material(0x8f3535);
 
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 3.6), hullMaterial);
+function createTank(isPlayer) {
+  const group = new THREE.Group();
+  const hullMaterial = isPlayer ? playerHullMaterial : enemyHullMaterial;
+
+  const hull = new THREE.Mesh(hullGeometry, hullMaterial);
   hull.position.y = 0.7;
-  hull.castShadow = true;
-  hull.receiveShadow = true;
   group.add(hull);
 
-  const front = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 0.8), hullMaterial);
-  front.position.set(0, 0.95, 1.6);
-  front.rotation.x = -0.25;
-  front.castShadow = true;
-  group.add(front);
-
   [-1, 1].forEach((side) => {
-    const track = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 4.1), darkMaterial);
+    const track = new THREE.Mesh(trackGeometry, tankDarkMaterial);
     track.position.set(side * 1.45, 0.45, 0);
-    track.castShadow = true;
-    track.receiveShadow = true;
     group.add(track);
-
-    [-1.3, 0, 1.3].forEach((z) => {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.62, 12), darkMaterial);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(side * 1.45, 0.45, z);
-      wheel.castShadow = true;
-      group.add(wheel);
-    });
   });
 
   const turret = new THREE.Group();
   turret.position.y = 1.05;
   group.add(turret);
 
-  const turretMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.55, 16), hullMaterial);
+  const turretMesh = new THREE.Mesh(turretGeometry, hullMaterial);
   turretMesh.position.y = 0.25;
-  turretMesh.castShadow = true;
-  turretMesh.receiveShadow = true;
   turret.add(turretMesh);
 
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.8, 10), darkMaterial);
+  const barrel = new THREE.Mesh(barrelGeometry, tankDarkMaterial);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.set(0, 0.35, 1.9);
-  barrel.castShadow = true;
   turret.add(barrel);
 
   const muzzle = new THREE.Object3D();
@@ -171,8 +162,6 @@ function addObstacles() {
     const mesh = new THREE.Mesh(geometry, material(index % 3 === 0 ? 0x6f6658 : 0x7a7162));
     mesh.position.set(x, index % 2 === 0 ? size * 0.9 : size * 0.8, z);
     mesh.rotation.y = index * 0.7;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
     scene.add(mesh);
     state.obstacles.push({ mesh, radius: size * 1.1, height: size * 1.8 });
   });
@@ -181,8 +170,6 @@ function addObstacles() {
   [[0, 45, 90, 2], [0, -45, 90, 2], [45, 0, 2, 90], [-45, 0, 2, 90]].forEach(([x, z, w, d]) => {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 2, d), wallMaterial);
     wall.position.set(x, 1, z);
-    wall.castShadow = true;
-    wall.receiveShadow = true;
     scene.add(wall);
   });
 }
@@ -206,7 +193,7 @@ function randomFreePosition(radius) {
 }
 
 function createPlayer() {
-  const tank = createTank(0x4f7a3a, true);
+  const tank = createTank(true);
   tank.group.position.set(0, 0, 30);
   tank.heading = Math.PI;
   tank.aimHeading = Math.PI;
@@ -217,7 +204,7 @@ function createPlayer() {
 
 function spawnEnemy() {
   const position = randomFreePosition(2);
-  const tank = createTank(0x8f3535, false);
+  const tank = createTank(false);
   tank.group.position.copy(position);
   tank.maxHealth = 50 + (state.wave - 1) * 15;
   tank.health = tank.maxHealth;
@@ -322,9 +309,9 @@ function updatePlayer(dt) {
   player.cooldown = Math.max(0, player.cooldown - dt);
 
   if (move !== 0) {
-    const forward = new THREE.Vector3(Math.sin(player.heading), 0, Math.cos(player.heading));
-    const next = player.group.position.clone().addScaledVector(forward, move * player.speed * dt);
-    if (canTankMove(player, next)) player.group.position.copy(next);
+    tempForward.set(Math.sin(player.heading), 0, Math.cos(player.heading));
+    tempNext.copy(player.group.position).addScaledVector(tempForward, move * player.speed * dt);
+    if (canTankMove(player, tempNext)) player.group.position.copy(tempNext);
   }
 }
 
@@ -357,10 +344,10 @@ function updateEnemies(dt) {
     if (distance < 7) move = -0.6;
 
     if (move !== 0) {
-      const forward = new THREE.Vector3(Math.sin(enemy.heading), 0, Math.cos(enemy.heading));
-      const next = position.clone().addScaledVector(forward, move * enemy.speed * dt);
-      if (canTankMove(enemy, next)) {
-        position.copy(next);
+      tempForward.set(Math.sin(enemy.heading), 0, Math.cos(enemy.heading));
+      tempNext.copy(position).addScaledVector(tempForward, move * enemy.speed * dt);
+      if (canTankMove(enemy, tempNext)) {
+        position.copy(tempNext);
       } else {
         enemy.heading += enemy.turnSpeed * dt;
       }
@@ -383,8 +370,8 @@ function shoot(tank) {
   tank.turret.getWorldDirection(direction);
 
   const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 8, 8),
-    new THREE.MeshBasicMaterial({ color: tank.isPlayer ? 0xffee88 : 0xff7755 })
+    bulletGeometry,
+    tank.isPlayer ? playerBulletMaterial : enemyBulletMaterial
   );
   mesh.position.copy(origin);
   scene.add(mesh);
@@ -434,9 +421,9 @@ function updateBullets(dt) {
     if (!dead) {
       const targets = bullet.owner === state.player ? state.enemies : [state.player];
       for (const target of targets) {
-        const center = target.group.position.clone();
-        center.y = 1;
-        if (bullet.mesh.position.distanceTo(center) < 1.7) {
+        tempCenter.copy(target.group.position);
+        tempCenter.y = 1;
+        if (bullet.mesh.position.distanceTo(tempCenter) < 1.7) {
           target.health -= bullet.damage;
           dead = true;
           effect(bullet.mesh.position, 0xffaa55, 0.5, 0.25);
@@ -452,8 +439,6 @@ function updateBullets(dt) {
 
     if (dead) {
       scene.remove(bullet.mesh);
-      bullet.mesh.geometry.dispose();
-      bullet.mesh.material.dispose();
       state.bullets.splice(i, 1);
     }
   }
@@ -488,7 +473,7 @@ function gameOver() {
 
 function effect(position, color, scale, life) {
   const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.4, 8, 8),
+    effectGeometry,
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 })
   );
   mesh.position.copy(position);
@@ -506,7 +491,6 @@ function updateEffects(dt) {
     item.mesh.material.opacity = Math.max(0, item.life / item.maxLife);
     if (item.life <= 0) {
       scene.remove(item.mesh);
-      item.mesh.geometry.dispose();
       item.mesh.material.dispose();
       state.effects.splice(i, 1);
     }
@@ -519,23 +503,23 @@ function updateCamera(dt) {
 
   if (state.mode === 'menu') {
     const t = clock.elapsedTime * 0.25;
-    const desired = new THREE.Vector3(
+    tempDesired.set(
       player.group.position.x + Math.sin(t) * 10,
       7,
       player.group.position.z + Math.cos(t) * 10
     );
-    camera.position.lerp(desired, 0.05);
+    camera.position.lerp(tempDesired, 0.05);
     camera.lookAt(player.group.position.x, 1, player.group.position.z);
     return;
   }
 
-  const forward = new THREE.Vector3(Math.sin(player.heading), 0, Math.cos(player.heading));
-  const desired = player.group.position.clone().addScaledVector(forward, -9);
-  desired.y = 6;
-  camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
-  const look = player.group.position.clone().addScaledVector(forward, 5);
-  look.y = 1.2;
-  camera.lookAt(look);
+  tempForward.set(Math.sin(player.heading), 0, Math.cos(player.heading));
+  tempDesired.copy(player.group.position).addScaledVector(tempForward, -9);
+  tempDesired.y = 6;
+  camera.position.lerp(tempDesired, 1 - Math.pow(0.001, dt));
+  tempLook.copy(player.group.position).addScaledVector(tempForward, 5);
+  tempLook.y = 1.2;
+  camera.lookAt(tempLook);
 }
 
 function initAudio() {
@@ -611,7 +595,8 @@ window.addEventListener('resize', () => {
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
 
   if (state.mode === 'playing') {
     updatePlayer(dt);
@@ -632,6 +617,23 @@ function animate() {
   }
 
   updateEffects(dt);
+
+  state.fpsFrames += 1;
+  state.fpsTime += rawDt;
+  if (state.fpsTime >= 1) {
+    const fps = Math.round(state.fpsFrames / state.fpsTime);
+    fpsText.textContent = fps;
+    if (fps < 30 && state.qualityRatio > 0.5) {
+      state.qualityRatio = Math.max(0.5, state.qualityRatio - 0.2);
+      renderer.setPixelRatio(state.qualityRatio);
+    } else if (fps > 55 && state.qualityRatio < 1) {
+      state.qualityRatio = Math.min(1, state.qualityRatio + 0.1);
+      renderer.setPixelRatio(state.qualityRatio);
+    }
+    state.fpsFrames = 0;
+    state.fpsTime = 0;
+  }
+
   renderer.render(scene, camera);
 }
 
