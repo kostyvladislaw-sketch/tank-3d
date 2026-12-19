@@ -3,6 +3,7 @@ const tankName = document.getElementById('tank-name');
 const tankStats = document.getElementById('tank-stats');
 const tankList = document.getElementById('tank-list');
 const fpsText = document.getElementById('hangar-fps');
+const playLink = document.querySelector('.play-button');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x11151a);
@@ -85,90 +86,6 @@ const beamMaterial = new THREE.MeshBasicMaterial({ color: 0xfff2d0 });
   makeStatic(beam);
 });
 
-function createTank(config) {
-  const group = new THREE.Group();
-  const hullMaterial = phongMaterial(config.color, 50);
-  const darkMaterial = phongMaterial(0x1c1c1c, 20);
-  const isLight = config.type === 'light';
-  const isHeavy = config.type === 'heavy';
-  const isPtSau = config.type === 'ptsau';
-
-  const hullWidth = isHeavy ? 2.8 : isLight ? 2.0 : 2.4;
-  const hullLength = isHeavy ? 4.0 : isLight ? 3.2 : 3.6;
-  const hullHeight = isHeavy ? 0.9 : 0.7;
-  const trackWidth = isHeavy ? 0.7 : isLight ? 0.45 : 0.55;
-  const trackX = hullWidth / 2 + 0.25;
-  const trackLength = hullLength + 0.5;
-
-  const hull = new THREE.Mesh(boxGeometry(hullWidth, hullHeight, hullLength), hullMaterial);
-  hull.position.y = 0.35 + hullHeight / 2;
-  group.add(hull);
-
-  const front = new THREE.Mesh(boxGeometry(hullWidth * 0.9, 0.45, 0.8), hullMaterial);
-  front.position.set(0, hull.position.y + 0.25, hullLength / 2 - 0.2);
-  front.rotation.x = -0.25;
-  group.add(front);
-
-  const wheelRadius = isHeavy ? 0.34 : isLight ? 0.24 : 0.28;
-  const wheelOffset = hullLength * 0.36;
-  const wheelZ = isLight ? [-wheelOffset, wheelOffset] : [-wheelOffset, 0, wheelOffset];
-
-  [-1, 1].forEach((side) => {
-    const track = new THREE.Mesh(boxGeometry(trackWidth, 0.65, trackLength), darkMaterial);
-    track.position.set(side * trackX, 0.45, 0);
-    group.add(track);
-
-    wheelZ.forEach((z) => {
-      const wheel = new THREE.Mesh(cylinderGeometry(wheelRadius, wheelRadius, trackWidth + 0.07, 10), darkMaterial);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(side * trackX, 0.45, z);
-      group.add(wheel);
-    });
-  });
-
-  const turret = new THREE.Group();
-  turret.position.y = 1.05;
-  group.add(turret);
-
-  let muzzleZ;
-  if (isPtSau) {
-    const casemate = new THREE.Mesh(boxGeometry(1.8, 0.7, 2.2), hullMaterial);
-    casemate.position.set(0, 0.25, -0.2);
-    turret.add(casemate);
-
-    const barrelLength = 4.2;
-    const barrel = new THREE.Mesh(cylinderGeometry(0.08, 0.12, barrelLength, 8), darkMaterial);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0.35, barrelLength / 2 + 0.5);
-    turret.add(barrel);
-    muzzleZ = barrelLength + 0.55;
-  } else {
-    const turretRadius = isHeavy ? 1.25 : isLight ? 0.8 : 1.0;
-    const turretMesh = new THREE.Mesh(
-      cylinderGeometry(turretRadius * 0.85, turretRadius, 0.55, isHeavy ? 16 : 12),
-      hullMaterial
-    );
-    turretMesh.position.y = 0.25;
-    turret.add(turretMesh);
-
-    const barrelLength = isHeavy ? 3.2 : isLight ? 2.2 : 2.8;
-    const barrel = new THREE.Mesh(
-      cylinderGeometry(isHeavy ? 0.14 : 0.1, isHeavy ? 0.18 : 0.14, barrelLength, 8),
-      darkMaterial
-    );
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0.35, barrelLength / 2 + 0.5);
-    turret.add(barrel);
-    muzzleZ = barrelLength + 0.55;
-  }
-
-  const muzzle = new THREE.Object3D();
-  muzzle.position.set(0, 0.35, muzzleZ);
-  turret.add(muzzle);
-
-  return { group, turret, muzzle, canRotate: !isPtSau };
-}
-
 const tankConfigs = [
   { type: 'light', name: 'Лёгкий танк', icon: '⚡', color: 0x8a9a3a, stats: 'Здоровье 80 · Урон 20 · Скорость 9' },
   { type: 'medium', name: 'Средний танк', icon: '🔰', color: 0x4f7a3a, stats: 'Здоровье 100 · Урон 25 · Скорость 7' },
@@ -192,7 +109,7 @@ tankConfigs.forEach((config, index) => {
   ring.position.set(x, 0.32, 0);
   makeStatic(ring);
 
-  const tank = createTank(config);
+  const tank = TankModel.createTank(config);
   tank.group.position.set(x, 0.18, 0);
   tank.group.rotation.y = index * 0.4;
   scene.add(tank.group);
@@ -237,7 +154,26 @@ function updateCamera() {
   camera.lookAt(orbit.target);
 }
 
+function saveTankType(type) {
+  try {
+    localStorage.setItem('tank-3d-type', type);
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+function loadTankType() {
+  try {
+    return localStorage.getItem('tank-3d-type');
+  } catch (error) {
+    return null;
+  }
+}
+
 function selectTank(index) {
+  saveTankType(tanks[index].config.type);
+  playLink.href = `index.html?tank=${tanks[index].config.type}`;
   orbit.target.set(tanks[index].x, 1.2, 0);
   orbit.radius = 10;
   tankName.textContent = `${tanks[index].config.icon} ${tanks[index].config.name}`;
@@ -316,5 +252,7 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-selectTank(1);
+const savedType = loadTankType();
+const savedIndex = tankConfigs.findIndex((config) => config.type === savedType);
+selectTank(savedIndex >= 0 ? savedIndex : 1);
 animate();

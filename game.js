@@ -145,12 +145,55 @@ function material(color) {
 }
 
 const tankDarkMaterial = material(0x242424);
-const playerHullMaterial = new THREE.MeshPhongMaterial({ color: 0x4f7a3a, shininess: 35, specular: 0x333333 });
 const enemyHullMaterial = new THREE.MeshPhongMaterial({ color: 0x8f3535, shininess: 35, specular: 0x333333 });
 
-function createTank(isPlayer) {
+const playerPresets = {
+  light: { type: 'light', color: 0x8a9a3a, health: 80, damage: 20, speed: 9, turnSpeed: 2.2, radius: 1.5 },
+  medium: { type: 'medium', color: 0x4f7a3a, health: 100, damage: 25, speed: 7, turnSpeed: 1.8, radius: 1.8 },
+  heavy: { type: 'heavy', color: 0x8f3535, health: 150, damage: 35, speed: 5, turnSpeed: 1.2, radius: 2.2 },
+  ptsau: { type: 'ptsau', color: 0x355a8f, health: 120, damage: 45, speed: 4, turnSpeed: 1.0, radius: 1.9 }
+};
+
+function selectedPlayerType() {
+  const fromUrl = new URLSearchParams(window.location.search).get('tank');
+  if (playerPresets[fromUrl]) return fromUrl;
+  try {
+    const type = localStorage.getItem('tank-3d-type');
+    if (playerPresets[type]) return type;
+  } catch (error) {
+    return 'medium';
+  }
+  return 'medium';
+}
+
+function createTank(isPlayer, type) {
+  if (isPlayer) {
+    const preset = playerPresets[type] || playerPresets.medium;
+    const model = TankModel.createTank({ type: preset.type, color: preset.color });
+    const shadow = new THREE.Mesh(tankShadowGeometry, tankShadowMaterial);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.03;
+    model.group.add(shadow);
+    return {
+      group: model.group,
+      turret: model.turret,
+      muzzle: model.muzzle,
+      heading: 0,
+      aimHeading: 0,
+      health: preset.health,
+      maxHealth: preset.health,
+      speed: preset.speed,
+      turnSpeed: preset.turnSpeed,
+      cooldown: 0,
+      damage: preset.damage,
+      radius: preset.radius,
+      canRotate: model.canRotate,
+      isPlayer: true
+    };
+  }
+
   const group = new THREE.Group();
-  const hullMaterial = isPlayer ? playerHullMaterial : enemyHullMaterial;
+  const hullMaterial = enemyHullMaterial;
 
   const hull = new THREE.Mesh(hullGeometry, hullMaterial);
   hull.position.y = 0.7;
@@ -195,14 +238,14 @@ function createTank(isPlayer) {
     muzzle,
     heading: 0,
     aimHeading: 0,
-    health: isPlayer ? 100 : 50,
-    maxHealth: isPlayer ? 100 : 50,
-    speed: isPlayer ? 7 : 3.2,
-    turnSpeed: isPlayer ? 1.8 : 1.4,
+    health: 50,
+    maxHealth: 50,
+    speed: 3.2,
+    turnSpeed: 1.4,
     cooldown: 0,
-    damage: isPlayer ? 25 : 10,
+    damage: 10,
     radius: 1.8,
-    isPlayer
+    isPlayer: false
   };
 }
 
@@ -348,7 +391,7 @@ function randomFreePosition(radius) {
 }
 
 function createPlayer() {
-  const tank = createTank(true);
+  const tank = createTank(true, selectedPlayerType());
   tank.group.position.set(0, 0, 30);
   tank.heading = Math.PI;
   tank.aimHeading = Math.PI;
@@ -402,6 +445,13 @@ function clearDynamic() {
   state.effects = [];
 }
 
+function controlsHint() {
+  if (state.player && state.player.canRotate === false) {
+    return 'W/S — движение<br />Мышь — поворот корпуса<br />ЛКМ — огонь';
+  }
+  return 'W/S — движение<br />A/D — поворот корпуса<br />Мышь — прицел<br />ЛКМ — огонь';
+}
+
 function startGame() {
   clearDynamic();
   state.score = 0;
@@ -409,6 +459,7 @@ function startGame() {
   state.wave = 1;
   state.spawnCooldown = 0;
   state.player = createPlayer();
+  overlayText.innerHTML = controlsHint();
   for (let i = 0; i < enemyTarget(); i += 1) spawnEnemy();
   state.mode = 'playing';
   document.body.classList.add('playing');
@@ -468,8 +519,10 @@ function updatePlayer(dt) {
   let turn = 0;
   let move = 0;
 
-  if (state.keys.KeyA) turn += 1;
-  if (state.keys.KeyD) turn -= 1;
+  if (player.canRotate !== false) {
+    if (state.keys.KeyA) turn += 1;
+    if (state.keys.KeyD) turn -= 1;
+  }
   if (state.keys.KeyW) move += 1;
   if (state.keys.KeyS) move -= 1;
 
@@ -484,14 +537,21 @@ function updatePlayer(dt) {
   }
 }
 
-function updatePlayerAim() {
+function updatePlayerAim(dt) {
   raycaster.setFromCamera(state.mouse, camera);
   if (raycaster.ray.intersectPlane(aimPlane, aimPoint)) {
     const dx = aimPoint.x - state.player.group.position.x;
     const dz = aimPoint.z - state.player.group.position.z;
     if (dx * dx + dz * dz > 0.5) state.player.aimHeading = Math.atan2(dx, dz);
   }
-  state.player.turret.rotation.y = state.player.aimHeading - state.player.heading;
+
+  if (state.player.canRotate === false) {
+    state.player.heading = rotateTowards(state.player.heading, state.player.aimHeading, state.player.turnSpeed * dt);
+    state.player.group.rotation.y = state.player.heading;
+    state.player.turret.rotation.y = 0;
+  } else {
+    state.player.turret.rotation.y = state.player.aimHeading - state.player.heading;
+  }
 }
 
 function updateEnemies(dt) {
@@ -771,7 +831,7 @@ function animate() {
     updatePlayer(dt);
     updateEnemies(dt);
     updateCamera(dt);
-    updatePlayerAim();
+    updatePlayerAim(dt);
     updateBullets(dt);
 
     if (state.mode === 'playing' && state.enemies.length < enemyTarget()) {
@@ -809,6 +869,7 @@ function animate() {
 addObstacles();
 addTrees();
 state.player = createPlayer();
+overlayText.innerHTML = controlsHint();
 for (let i = 0; i < enemyTarget(); i += 1) spawnEnemy();
 updateHUD();
 crosshair.style.transform = `translate(${state.mouseX}px, ${state.mouseY}px)`;
