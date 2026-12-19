@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ангар Babylon — Tank 3D</title>
+  <link rel="stylesheet" href="../hangar.css" />
+  <link rel="stylesheet" href="babylon.css" />
+</head>
+<body>
+  <div id="hangar"><canvas id="hangar-canvas"></canvas></div>
+  <div id="hangar-ui">
+    <h1>АНГАР</h1>
+    <p id="tank-name"></p>
+    <p id="tank-stats"></p>
+    <div class="tank-list" id="tank-list"></div>
+    <a class="play-button" href="index.html">В бой</a>
+    <p class="hint">FPS: <span id="hangar-fps">0</span><br />Перетаскивай мышью для обзора<br />Колесо мыши — приближение</p>
+  </div>
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="tank-model.js"></script>
+  <script src="hangar.js"></script>
+</body>
+</html>

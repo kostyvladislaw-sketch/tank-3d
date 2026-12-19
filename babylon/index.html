@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tank 3D Babylon</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="babylon.css" />
+</head>
+<body>
+  <div id="game"><canvas id="game-canvas"></canvas></div>
+  <div id="hud">
+    <div class="hud-block health-block">
+      <span>ЗДОРОВЬЕ</span>
+      <div class="health-bar"><div id="health-fill"></div></div>
+      <span id="health-text">100 / 100</span>
+    </div>
+    <div class="hud-block"><span>СЧЁТ</span><strong id="score">0</strong></div>
+    <div class="hud-block"><span>ВОЛНА</span><strong id="wave">1</strong></div>
+    <div class="hud-block"><span>ВРАГИ</span><strong id="enemies">0</strong></div>
+    <div class="hud-block"><span>FPS</span><strong id="fps">0</strong></div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="overlay">
+    <div class="panel">
+      <h1>TANK 3D</h1>
+      <p id="overlay-text">W/S — движение<br />A/D — поворот корпуса<br />Мышь — прицел<br />ЛКМ — огонь</p>
+      <div class="panel-actions">
+        <button id="start-button">Начать</button>
+        <a class="hangar-link" href="hangar.html">Ангар</a>
+        <a class="hangar-link" href="../index.html">Three.js</a>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="tank-model.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
