@@ -1,0 +1,232 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+#game,
+#game canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+body.playing #game canvas {
+  cursor: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.panel {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  background: rgba(20, 26, 20, 0.94);
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.panel h1 {
+  margin: 0 0 12px;
+  font-size: 36px;
+  letter-spacing: 3px;
+}
+
+.subtitle {
+  margin: 0 0 18px;
+  color: #d7dfd7;
+}
+
+.tank-list,
+.map-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tank-button,
+.map-button,
+.primary-button,
+.secondary-button {
+  padding: 10px 12px;
+  border: 1px solid #3a4654;
+  border-radius: 8px;
+  background: #1c222a;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.tank-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.tank-button.active,
+.map-button.active {
+  border-color: #62c370;
+  background: #2f6b3a;
+}
+
+.primary-button {
+  border: 0;
+  background: #62c370;
+  color: #102010;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.primary-button:hover {
+  background: #7bd88a;
+}
+
+.secondary-button:hover,
+.tank-button:hover,
+.map-button:hover {
+  border-color: #7bd88a;
+}
+
+.panel-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.hint {
+  margin: 16px 0 0;
+  color: #9aa7b5;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud-block {
+  min-width: 84px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.hud-block strong {
+  font-size: 20px;
+}
+
+.health-block {
+  min-width: 190px;
+}
+
+.health-bar,
+.reload-bar {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #333;
+}
+
+#health-fill,
+#reload-fill {
+  width: 100%;
+  height: 100%;
+  background: #62c370;
+  transition: width 0.15s ease;
+}
+
+#reload-fill {
+  background: #e0b34f;
+}
+
+#minimap {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 5;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+#crosshair {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  pointer-events: none;
+  display: none;
+  z-index: 6;
+}
+
+body.playing #crosshair {
+  display: block;
+}
+
+#crosshair::before,
+#crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+#crosshair::before {
+  left: 11px;
+  top: -7px;
+  width: 2px;
+  height: 36px;
+}
+
+#crosshair::after {
+  left: -7px;
+  top: 11px;
+  width: 36px;
+  height: 2px;
+}

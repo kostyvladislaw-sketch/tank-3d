@@ -31,3 +31,13 @@ python3 -m http.server
 ## Babylon.js версия
 
 Открой `babylon/index.html` для игры на Babylon.js и `babylon/hangar.html` для ангара на том же движке.
+
+## Tank Warfare на Vite
+
+Отдельный проект с ES Modules находится в папке `tank-warfare`. Запуск:
+
+```bash
+cd tank-warfare
+npm install
+npm run dev
+```

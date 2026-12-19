@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tank Warfare</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div id="game"><canvas id="game-canvas"></canvas></div>
+
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <h1>TANK WARFARE</h1>
+      <p class="subtitle">Выбери танк и карту</p>
+      <div id="garage" class="tank-list"></div>
+      <div id="maps" class="map-list"></div>
+      <button id="start-button" class="primary-button">В БОЙ!</button>
+      <p class="hint">W/S — движение · A/D — поворот · Мышь — прицел · ЛКМ — огонь<br />Shift — ускорение · Пробел — тормоз · ПКМ — прицеливание · 1/2/3 — снаряды</p>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-block health-block">
+      <span>ЗДОРОВЬЕ</span>
+      <div class="health-bar"><div id="health-fill"></div></div>
+      <span id="health-text">100 / 100</span>
+    </div>
+    <div class="hud-block"><span>СКОРОСТЬ</span><strong id="speed">0</strong></div>
+    <div class="hud-block"><span>ПЕРЕЗАРЯДКА</span><div class="reload-bar"><div id="reload-fill"></div></div></div>
+    <div class="hud-block"><span>СЧЁТ</span><strong id="score">0</strong></div>
+    <div class="hud-block"><span>ВРАГИ</span><strong id="enemies">0</strong></div>
+    <div class="hud-block"><span>СНАРЯД</span><strong id="shell">AP</strong></div>
+  </div>
+
+  <canvas id="minimap" class="hidden" width="180" height="180"></canvas>
+  <div id="crosshair"></div>
+
+  <div id="gameover" class="overlay hidden">
+    <div class="panel">
+      <h1 id="gameover-title">БОЙ ОКОНЧЕН</h1>
+      <p id="gameover-text"></p>
+      <div class="panel-actions">
+        <button id="restart-button" class="primary-button">Ещё раз</button>
+        <button id="menu-button" class="secondary-button">В меню</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
