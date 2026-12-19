@@ -1,0 +1,106 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #11151a;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+#hangar,
+#hangar canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hangar-ui {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  width: 300px;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(10, 14, 20, 0.88);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+#hangar-ui h1 {
+  margin: 0 0 14px;
+  font-size: 32px;
+  letter-spacing: 4px;
+}
+
+#tank-name {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+#tank-stats {
+  margin: 0;
+  color: #b8c4d0;
+  line-height: 1.5;
+}
+
+.tank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.tank-button {
+  padding: 10px 12px;
+  border: 1px solid #3a4654;
+  border-radius: 8px;
+  background: #1c222a;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.tank-button:hover,
+.tank-button.active {
+  border-color: #62c370;
+  background: #2f6b3a;
+}
+
+.play-button {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  background: #62c370;
+  color: #102010;
+  text-align: center;
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.play-button:hover {
+  background: #7bd88a;
+}
+
+.hint {
+  margin: 16px 0 0;
+  color: #9aa7b5;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  #hangar-ui {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

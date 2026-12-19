@@ -345,6 +345,10 @@ function createPlayer() {
   return tank;
 }
 
+function enemyTarget() {
+  return Math.min(3 + Math.floor((state.wave - 1) / 2), 6);
+}
+
 function spawnEnemy() {
   const position = randomFreePosition(2);
   const tank = createTank(false);
@@ -353,6 +357,16 @@ function spawnEnemy() {
   tank.health = tank.maxHealth;
   tank.speed = 3.2 + (state.wave - 1) * 0.25;
   tank.damage = 8 + (state.wave - 1) * 2;
+
+  if (state.wave >= 2 && state.wave % 2 === 0 && Math.random() < 0.4) {
+    tank.group.scale.setScalar(1.25);
+    tank.radius = 2.2;
+    tank.maxHealth *= 1.8;
+    tank.health = tank.maxHealth;
+    tank.damage += 6;
+    tank.speed *= 0.85;
+  }
+
   tank.heading = Math.atan2(
     state.player.group.position.x - position.x,
     state.player.group.position.z - position.z
@@ -383,7 +397,7 @@ function startGame() {
   state.wave = 1;
   state.spawnCooldown = 0;
   state.player = createPlayer();
-  for (let i = 0; i < 3; i += 1) spawnEnemy();
+  for (let i = 0; i < enemyTarget(); i += 1) spawnEnemy();
   state.mode = 'playing';
   document.body.classList.add('playing');
   overlay.style.display = 'none';
@@ -566,7 +580,7 @@ function updateBullets(dt) {
       for (const target of targets) {
         tempCenter.copy(target.group.position);
         tempCenter.y = 1;
-        if (bullet.mesh.position.distanceTo(tempCenter) < 1.7) {
+        if (bullet.mesh.position.distanceTo(tempCenter) < target.radius) {
           target.health -= bullet.damage;
           dead = true;
           effect(bullet.mesh.position, 0xffaa55, 0.5, 0.25);
@@ -748,7 +762,7 @@ function animate() {
     updatePlayerAim();
     updateBullets(dt);
 
-    if (state.mode === 'playing' && state.enemies.length < 3) {
+    if (state.mode === 'playing' && state.enemies.length < enemyTarget()) {
       state.spawnCooldown -= dt;
       if (state.spawnCooldown <= 0) {
         spawnEnemy();
@@ -783,7 +797,7 @@ function animate() {
 addObstacles();
 addTrees();
 state.player = createPlayer();
-for (let i = 0; i < 3; i += 1) spawnEnemy();
+for (let i = 0; i < enemyTarget(); i += 1) spawnEnemy();
 updateHUD();
 crosshair.style.transform = `translate(${state.mouseX}px, ${state.mouseY}px)`;
 animate();

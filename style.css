@@ -158,6 +158,24 @@ body.playing #crosshair {
   background: #7bd88a;
 }
 
+.panel-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.hangar-link {
+  padding: 12px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.hangar-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
 @media (max-width: 600px) {
   #hud {
     right: 16px;

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ангар — Tank 3D</title>
+  <link rel="stylesheet" href="hangar.css" />
+</head>
+<body>
+  <div id="hangar"></div>
+  <div id="hangar-ui">
+    <h1>АНГАР</h1>
+    <p id="tank-name"></p>
+    <p id="tank-stats"></p>
+    <div class="tank-list">
+      <button class="tank-button" data-tank="0">Средний</button>
+      <button class="tank-button" data-tank="1">Тяжёлый</button>
+      <button class="tank-button" data-tank="2">Быстрый</button>
+    </div>
+    <a class="play-button" href="index.html">В бой</a>
+    <p class="hint">Перетаскивай мышью для обзора<br />Колесо мыши — приближение</p>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="hangar.js"></script>
+</body>
+</html>
